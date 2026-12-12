@@ -30,6 +30,14 @@ serviceAccount:
   annotations: {}
 
 podAnnotations: {}
+
+# Adds Datadog Agent autodiscovery annotations so the agent scrapes /metrics
+# with its OpenMetrics check. Metrics arrive as <namespace>.queue.*, for
+# example spacelift.queue.oldest_run_age_seconds.
+datadog:
+  enabled: false
+  namespace: spacelift
+  tags: []
 podLabels: {}
 
 resources:

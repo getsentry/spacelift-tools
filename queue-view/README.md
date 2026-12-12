@@ -22,6 +22,7 @@ Endpoints:
 | `/` | the page |
 | `/api/snapshot` | the latest snapshot as JSON |
 | `/api/runs/<id>` | one run, for lookups outside the snapshot |
+| `/metrics` | Prometheus text gauges for the queue, see [Metrics](#metrics) |
 | `/healthz` | liveness |
 | `/readyz` | ready once a snapshot younger than five poll intervals exists |
 
@@ -30,6 +31,31 @@ Endpoints:
 - Spacelift returns at most the first 500 queue positions per pool. Waiting runs past that are counted from the pool's `pendingRuns` and assumed to be drift.
 - Queue positions only exist for private worker pools.
 - The stack lock view shows the newest 100 QUEUED non-drift runs.
+
+## Metrics
+
+`/metrics` serves gauges from the latest snapshot, so scraping it never calls Spacelift. A busy queue is mostly drift detection, so the useful alert is on the oldest tracked or preview run, not on the total.
+
+| Metric | Labels | What |
+| --- | --- | --- |
+| `spacelift_queue_runs` | pool, `tier` | Runs in the queue by tier: running, tracked, preview, other, drift |
+| `spacelift_queue_oldest_run_age_seconds` | pool, `tier` | Age of the oldest run in each tier; 0 when the tier is empty |
+| `spacelift_queue_unlisted_runs` | pool | Pending runs past the 500 positions the API returns |
+| `spacelift_queue_pool_pending_runs` | pool | Spacelift's own pending count, drift included |
+| `spacelift_queue_pool_workers_busy` | pool | Busy workers |
+| `spacelift_queue_pool_workers` | pool | Workers |
+| `spacelift_queue_lock_waiting_runs` | | Queued non-drift runs waiting for a stack lock |
+| `spacelift_queue_lock_oldest_run_age_seconds` | | Age of the oldest of those (first 100 checked) |
+| `spacelift_queue_snapshot_age_seconds` | | Seconds since the last successful poll |
+| `spacelift_queue_last_refresh_success` | | 1 if the last poll worked, 0 if not |
+
+Pool labels are `worker_pool_id` and `worker_pool_name`. Ages come from each run's creation time, so they count time spent anywhere before the queue too. They update once per poll interval.
+
+An example Datadog monitor, with the chart's Datadog option on:
+
+```
+max(last_5m):max:spacelift.queue.oldest_run_age_seconds{tier:tracked} by {worker_pool_name} > 1800
+```
 
 ## Configuration
 
@@ -78,3 +104,5 @@ helm install queue-view charts/queue-view \
 ```
 
 The Secret needs `api-key-id` and `api-key-secret` keys (names configurable in `values.yaml`). The chart doesn't create it, so it can come from whatever secret manager you use. Put authentication (for example an identity-aware proxy) in front of the Service: the page has no login of its own.
+
+To have a Datadog Agent in the cluster scrape `/metrics`, add `--set datadog.enabled=true`. That adds an autodiscovery annotation for the OpenMetrics check, and the metrics arrive as `spacelift.queue.*` (`datadog.namespace` changes the prefix, `datadog.tags` adds tags).
