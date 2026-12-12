@@ -1,0 +1,35 @@
+[project]
+name = "queue-view"
+version = "0.1.0"
+description = "Read-only view of what Spacelift runs are waiting behind"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+queue-view = "queue_view.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17",
+    "ty>=1.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S310"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

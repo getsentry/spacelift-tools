@@ -1,0 +1,65 @@
+name: queue-view
+
+on:
+  pull_request:
+    paths:
+      - "queue-view/**"
+      - "charts/queue-view/**"
+      - ".github/workflows/queue-view.yml"
+  push:
+    branches: [main]
+    paths:
+      - "queue-view/**"
+      - "charts/queue-view/**"
+      - ".github/workflows/queue-view.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          working-directory: queue-view
+      - name: Lint
+        working-directory: queue-view
+        run: |
+          uv run --locked ruff format --check .
+          uv run --locked ruff check .
+      - name: Type check
+        working-directory: queue-view
+        run: uv run --locked ty check
+      - name: Tests
+        working-directory: queue-view
+        run: uv run --locked pytest
+      - uses: azure/setup-helm@v4
+      - name: Lint and render the chart
+        run: |
+          helm lint charts/queue-view --set spacelift.endpoint=https://example.app.spacelift.io --set spacelift.existingSecret=example
+          helm template test charts/queue-view --set spacelift.endpoint=https://example.app.spacelift.io --set spacelift.existingSecret=example > /dev/null
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: queue-view
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            ghcr.io/getsentry/spacelift-tools/queue-view:${{ github.sha }}
+            ghcr.io/getsentry/spacelift-tools/queue-view:latest

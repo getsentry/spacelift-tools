@@ -1,0 +1,6 @@
+apiVersion: v2
+name: queue-view
+description: Read-only view of what Spacelift runs are waiting behind
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
