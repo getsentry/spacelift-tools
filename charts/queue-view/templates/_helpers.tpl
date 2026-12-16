@@ -29,3 +29,18 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Datadog Agent autodiscovery: scrape /metrics with the OpenMetrics check and
+rename spacelift_queue_<name> to <namespace>.queue.<name>.
+*/}}
+{{- define "queue-view.datadogChecks" -}}
+{{- $names := list "runs" "oldest_run_age_seconds" "unlisted_runs" "pool_pending_runs" "pool_workers_busy" "pool_workers" "lock_waiting_runs" "lock_oldest_run_age_seconds" "snapshot_age_seconds" "last_refresh_success" -}}
+{{- $metrics := list -}}
+{{- range $names -}}
+{{- $metrics = append $metrics (dict (printf "spacelift_queue_%s" .) (printf "queue.%s" .)) -}}
+{{- end -}}
+{{- $instance := dict "openmetrics_endpoint" "http://%%host%%:8080/metrics" "namespace" .Values.datadog.namespace "metrics" $metrics -}}
+{{- with .Values.datadog.tags }}{{ $_ := set $instance "tags" . }}{{ end -}}
+{{- dict "openmetrics" (dict "init_config" (dict) "instances" (list $instance)) | toJson -}}
+{{- end }}

@@ -40,6 +40,20 @@ jobs:
         run: |
           helm lint charts/queue-view --set spacelift.endpoint=https://example.app.spacelift.io --set spacelift.existingSecret=example
           helm template test charts/queue-view --set spacelift.endpoint=https://example.app.spacelift.io --set spacelift.existingSecret=example > /dev/null
+          helm template test charts/queue-view --set spacelift.endpoint=https://example.app.spacelift.io --set spacelift.existingSecret=example \
+            --set datadog.enabled=true --set 'datadog.tags={team:example}' --set podAnnotations.example=kept > rendered.yaml
+          python3 - <<'PY'
+          import json, re
+          text = open("rendered.yaml").read()
+          m = re.search(r"ad\.datadoghq\.com/app\.checks: (.+)", text)
+          assert m, "Datadog annotation missing"
+          checks = json.loads(json.loads(m.group(1)))
+          inst = checks["openmetrics"]["instances"][0]
+          assert inst["openmetrics_endpoint"] == "http://%%host%%:8080/metrics"
+          assert {"spacelift_queue_runs": "queue.runs"} in inst["metrics"]
+          assert inst["tags"] == ["team:example"]
+          assert "example: kept" in text
+          PY
 
   image:
     needs: test

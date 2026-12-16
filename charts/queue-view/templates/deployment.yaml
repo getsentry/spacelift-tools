@@ -13,9 +13,14 @@ spec:
       {{- include "queue-view.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- if or .Values.podAnnotations .Values.datadog.enabled }}
       annotations:
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if .Values.datadog.enabled }}
+        ad.datadoghq.com/app.checks: {{ include "queue-view.datadogChecks" . | quote }}
+        {{- end }}
       {{- end }}
       labels:
         {{- include "queue-view.selectorLabels" . | nindent 8 }}

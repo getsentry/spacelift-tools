@@ -11,6 +11,8 @@ Standard library only. Configuration comes from environment variables:
     SPACELIFT_API_KEY_SECRET  API key secret
     POLL_INTERVAL_SECONDS     default 60
     PORT                      default 8080
+
+/metrics serves Prometheus text gauges for the queue (see metrics.py).
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+
+from queue_view import metrics
 
 log = logging.getLogger("queue-view")
 
@@ -232,6 +236,11 @@ class Store:
                 out["error"] = self._error
             return out
 
+    def metrics_text(self) -> str:
+        with self._lock:
+            data, fetched_at, error = self._data, self._fetched_at, self._error
+        return metrics.render(data, self._clock(), fetched_at, last_refresh_ok=fetched_at is not None and error is None)
+
     def ready(self) -> bool:
         with self._lock:
             return self._fetched_at is not None and self._clock() - self._fetched_at < max(5 * self.interval, 300)
@@ -308,6 +317,8 @@ def make_handler(store: Store):
                     log.warning("lookup %s failed: %s", run_id, e)
                     return self._json(502, {"error": "lookup failed"})
                 return self._json(200 if run else 404, {"run": run})
+            if path == "/metrics":
+                return self._send(200, store.metrics_text().encode(), metrics.CONTENT_TYPE)
             if path == "/healthz":
                 return self._json(200, {"ok": True})
             if path == "/readyz":
