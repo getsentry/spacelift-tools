@@ -1,0 +1,44 @@
+image:
+  repository: ghcr.io/getsentry/spacelift-tools/queue-view
+  tag: ""          # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+# One replica is enough: it polls Spacelift once a minute and serves that copy.
+# Each extra replica polls on its own.
+replicaCount: 1
+
+spacelift:
+  # Account URL, for example https://example.app.spacelift.io
+  endpoint: ""
+  pollIntervalSeconds: 60
+  # Name of an existing Kubernetes Secret holding the API key, for example one
+  # synced from a secret manager. The chart never creates it.
+  existingSecret: ""
+  keyIdKey: api-key-id
+  keySecretKey: api-key-secret
+
+logLevel: INFO
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

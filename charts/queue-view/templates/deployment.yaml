@@ -1,0 +1,85 @@
+{{- if not .Values.spacelift.endpoint }}{{ fail "spacelift.endpoint is required" }}{{ end }}
+{{- if not .Values.spacelift.existingSecret }}{{ fail "spacelift.existingSecret is required" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "queue-view.fullname" . }}
+  labels:
+    {{- include "queue-view.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "queue-view.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "queue-view.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "queue-view.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SPACELIFT_API_ENDPOINT
+              value: {{ .Values.spacelift.endpoint | quote }}
+            - name: POLL_INTERVAL_SECONDS
+              value: {{ .Values.spacelift.pollIntervalSeconds | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: SPACELIFT_API_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.spacelift.existingSecret }}
+                  key: {{ .Values.spacelift.keyIdKey }}
+            - name: SPACELIFT_API_KEY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.spacelift.existingSecret }}
+                  key: {{ .Values.spacelift.keySecretKey }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spacelift queue view</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="band">
+  <h1>Spacelift queue view</h1>
+  <div class="finding" id="finding">Loading live data from Spacelift…</div>
+  <div class="figs" id="figs"></div>
+  <div class="meta" id="meta"></div>
+</div>
+<main>
+  <div id="status" class="msg hidden"></div>
+
+  <section>
+    <h2>What is a run waiting behind?</h2>
+    <p class="sub">Paste a run ID or a Spacelift run link, or click a run in the lists below.</p>
+    <div class="row">
+      <input type="text" id="runInput" placeholder="Run ID or run link">
+      <button id="lookBtn">Look up</button>
+    </div>
+    <div id="lookResult" class="look"></div>
+  </section>
+
+  <section>
+    <h2>Worker queue by tier</h2>
+    <p class="sub">Runs that are ready for a worker, in the order Spacelift will hand them out (lowest position first).</p>
+    <div class="bars" id="bars"></div>
+    <div class="scroll"><table><thead><tr><th>Tier</th><th class="num">Runs</th><th class="num">Oldest</th><th class="hide-sm">Front of tier</th></tr></thead><tbody id="tierBody"></tbody></table></div>
+    <div class="note">Tracked = merges and applies. Other = tasks and anything else.</div>
+    <div class="note" id="orderNote"></div>
+  </section>
+
+  <section>
+    <h2>Real work in the worker queue</h2>
+    <p class="sub">Everything in the queue that isn't drift detection, with how much drift is ahead of it.</p>
+    <div class="scroll"><table><thead><tr><th class="num">Pos</th><th>Tier</th><th>Stack</th><th class="hide-sm">State</th><th class="num">Age</th><th class="num">Drift ahead</th></tr></thead><tbody id="realBody"></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Waiting on a stack lock, not on workers</h2>
+    <p class="sub">Tracked runs in the QUEUED state. They aren't in the worker queue yet, because another run holds their stack (Spacelift's <span class="mono">stack.blocker</span>). Grouped by the run holding the lock.</p>
+    <div class="scroll"><table><thead><tr><th>Stack</th><th>Held by</th><th class="num">Held for</th><th class="num">Queued runs</th><th class="num hide-sm">Oldest queued</th></tr></thead><tbody id="lockBody"></tbody></table></div>
+    <div class="note" id="lockNote"></div>
+  </section>
+
+  <p class="note">Read-only: this service only reads from Spacelift, once a minute, and every viewer sees the same copy. The API returns the first 500 positions of a pool's queue, so counts past that come from the pool's own totals. Positions only exist for private worker pools.</p>
+</main>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>
