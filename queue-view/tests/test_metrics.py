@@ -59,7 +59,8 @@ def test_render_splits_tiers_and_ages() -> None:
     pool = 'worker_pool_id="P",worker_pool_name="main"'
     assert s[f'spacelift_queue_runs{{{pool},tier="tracked"}}'] == 2
     assert s[f'spacelift_queue_runs{{{pool},tier="preview"}}'] == 1
-    assert s[f'spacelift_queue_runs{{{pool},tier="drift"}}'] == 2
+    # 2 listed drift runs plus the 699 pending runs past what the API lists
+    assert s[f'spacelift_queue_runs{{{pool},tier="drift"}}'] == 701
     assert s[f'spacelift_queue_runs{{{pool},tier="other"}}'] == 0
     assert s[f'spacelift_queue_oldest_run_age_seconds{{{pool},tier="tracked"}}'] == 600
     assert s[f'spacelift_queue_oldest_run_age_seconds{{{pool},tier="drift"}}'] == 900
@@ -102,7 +103,8 @@ def test_metrics_endpoint(base_url: str) -> None:
     s = samples(body.decode())
     assert s[f'spacelift_queue_runs{{{POOL},tier="running"}}'] == 1
     assert s[f'spacelift_queue_runs{{{POOL},tier="preview"}}'] == 1
-    assert s[f'spacelift_queue_runs{{{POOL},tier="drift"}}'] == 1
+    # 1 listed drift run plus 1 of the pool's 3 pending runs that the queue doesn't list
+    assert s[f'spacelift_queue_runs{{{POOL},tier="drift"}}'] == 2
     assert s["spacelift_queue_lock_waiting_runs"] == 1
     assert s["spacelift_queue_last_refresh_success"] == 1
 

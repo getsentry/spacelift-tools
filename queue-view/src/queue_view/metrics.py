@@ -110,18 +110,22 @@ def render(data: dict | None, now: float, fetched_at: float | None, last_refresh
         by_tier: dict[str, list[dict]] = {t: [] for t in TIERS}
         for node in nodes:
             by_tier[tier_of(node)].append(node)
+        # The API lists only the first 500 queue positions. Like the page, count the
+        # rest of the pool's waiting runs as drift, so tier="drift" is the real total.
+        waiting_listed = sum(len(by_tier[t]) for t in TIERS if t != "running")
+        past_listed = max(0, (pool.get("pendingRuns") or 0) - waiting_listed)
+        unlisted.append((pool_labels(pool), past_listed))
         for tier in TIERS:
             labels = {**pool_labels(pool), "tier": tier}
             runs = by_tier[tier]
-            counts.append((labels, len(runs)))
+            counts.append((labels, len(runs) + (past_listed if tier == "drift" else 0)))
             ages = [_age(now, (n.get("run") or {}).get("createdAt")) for n in runs]
             oldest.append((labels, max(ages, default=0.0)))
-        waiting_listed = sum(len(by_tier[t]) for t in TIERS if t != "running")
-        unlisted.append((pool_labels(pool), max(0, (pool.get("pendingRuns") or 0) - waiting_listed)))
 
     w.gauge(
         "spacelift_queue_runs",
-        "Runs in the pool's queue by tier: running, tracked, preview, other or drift.",
+        "Runs in the pool's queue by tier: running, tracked, preview, other or drift. "
+        "Drift includes the pending runs past the 500 positions the API lists.",
         counts,
     )
     w.gauge(
@@ -131,7 +135,7 @@ def render(data: dict | None, now: float, fetched_at: float | None, last_refresh
     )
     w.gauge(
         "spacelift_queue_unlisted_runs",
-        "Pending runs past the 500 queue positions the API returns. The page counts these as drift.",
+        'Pending runs past the 500 queue positions the API returns. Already counted in tier="drift".',
         unlisted,
     )
 
