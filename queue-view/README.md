@@ -38,9 +38,9 @@ Endpoints:
 
 | Metric | Labels | What |
 | --- | --- | --- |
-| `spacelift_queue_runs` | pool, `tier` | Runs in the queue by tier: running, tracked, preview, other, drift |
+| `spacelift_queue_runs` | pool, `tier` | Runs in the queue by tier: running, tracked, preview, other, drift. Drift includes the unlisted runs, as on the page |
 | `spacelift_queue_oldest_run_age_seconds` | pool, `tier` | Age of the oldest run in each tier; 0 when the tier is empty |
-| `spacelift_queue_unlisted_runs` | pool | Pending runs past the 500 positions the API returns |
+| `spacelift_queue_unlisted_runs` | pool | Pending runs past the 500 positions the API returns, already counted in `tier="drift"` |
 | `spacelift_queue_pool_pending_runs` | pool | Spacelift's own pending count, drift included |
 | `spacelift_queue_pool_workers_busy` | pool | Busy workers |
 | `spacelift_queue_pool_workers` | pool | Workers |
