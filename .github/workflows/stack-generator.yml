@@ -1,0 +1,34 @@
+name: stack-generator
+
+on:
+  pull_request:
+    paths:
+      - "stack-generator/**"
+      - ".github/workflows/stack-generator.yml"
+  push:
+    branches: [main]
+    paths:
+      - "stack-generator/**"
+      - ".github/workflows/stack-generator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stack-generator
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b # v5.4.0
+        with:
+          go-version-file: stack-generator/go.mod
+          cache-dependency-path: stack-generator/go.sum
+      - name: Format
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Tests
+        run: go test ./...
